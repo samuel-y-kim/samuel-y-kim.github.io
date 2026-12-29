@@ -11,9 +11,9 @@ button,input{font:inherit;color:inherit;min-height:44px;border:2px solid var(--i
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<style>.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}#map{display:block;width:100%;height:100%;min-height:min(92vh,820px);touch-action:pan-y}.side{background:var(--land);padding:clamp(20px,3vw,40px)}.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}.pick{border-top:2px solid var(--ink);padding-top:16px}.pick ul{margin:8px 0;padding-left:20px}.mi{color:var(--soft)}g.t{cursor:pointer}g.t:focus{outline:none}@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}#map{height:112vw;min-height:0;order:2}.side{display:contents}.intro{order:1;background:var(--land);padding:20px 16px 4px}.pick{order:3;background:var(--land);padding:16px}}</style>
-<main><section class="top"><svg id="map" role="group" aria-label="Map of New Jersey data centers by town"></svg>
-<div class="side"><div class="intro"><p><a href="./">Samuel Y. Kim, portfolio</a></p><h1>North Jersey holds most of the state's data centers</h1><p><b id="tot"></b> named sites in <b id="tw"></b> towns. Bigger circles mean more sites. Hollow circles are planned or under construction. Tap a town to list its sites.</p>
+<style>.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}.mapbox{position:relative}.zoom{position:absolute;left:12px;top:12px;display:grid;gap:6px}.zoom button{width:46px;height:46px;padding:0;font-size:24px;line-height:1}.zoom button:disabled{opacity:.45;cursor:default}#map{cursor:grab;user-select:none;-webkit-user-select:none;display:block;width:100%;height:100%;min-height:min(92vh,820px);touch-action:pan-y}.side{background:var(--land);padding:clamp(20px,3vw,40px)}.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}.pick{border-top:2px solid var(--ink);padding-top:16px}.pick ul{margin:8px 0;padding-left:20px}.mi{color:var(--soft)}g.t{cursor:pointer}g.t:focus{outline:none}@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}#map{height:112vw;min-height:0}.mapbox{order:2}.side{display:contents}.intro{order:1;background:var(--land);padding:20px 16px 4px}.pick{order:3;background:var(--land);padding:16px}}</style>
+<main><section class="top"><div class="mapbox"><svg id="map" role="group" aria-label="Map of New Jersey data centers by town"></svg><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
+<div class="side"><div class="intro"><p><a href="./">Samuel Y. Kim, portfolio</a></p><h1>North Jersey holds most of the state's data centers</h1><p><b id="tot"></b> named sites in <b id="tw"></b> towns. Bigger circles mean more sites. Hollow circles are planned or under construction. Tap a town to list its sites. Scroll, pinch or use + and − to zoom, and drag to move.</p>
 <div class="row" id="views"></div></div><div class="pick" id="pick" aria-live="polite"></div></div></section>
 <style>.all{background:var(--land);border-top:2px solid var(--ink);padding:clamp(28px,4vw,56px) max(4vw,16px)}.all>div{max-width:1240px;margin:auto}#q{width:min(100%,380px);margin:8px 0 20px;display:block;background:transparent}#list{columns:270px;column-gap:36px}#list section{break-inside:avoid;margin-bottom:20px}#list h3{margin:0;font-size:18px}#list ul{margin:2px 0;padding-left:18px}.note{margin-top:28px;font-size:14px;color:var(--soft)}.note p{max-width:80ch}</style>
 <section class="all"><div><h2>Every site, nearest to Plainsboro first</h2><label for="q">Find a company or town</label><input id="q" type="search" placeholder="Equinix, Piscataway…" autocomplete="off"><div id="list"></div>
@@ -27,10 +27,16 @@ $('tot').textContent=D.reduce((a,t)=>a+t.s.length,0);$('tw').textContent=D.filte
 const V={'All of NJ':[-75.62,38.9,-73.86,41.38],'North':[-74.64,40.63,-73.93,41.12],'Newark to Hudson':[-74.25,40.69,-73.95,40.92],'Central':[-74.72,40.2,-74.12,40.66],'South':[-75.6,38.9,-73.98,40.22]};
 let v='All of NJ',sel=D.find(t=>t.n==='Secaucus');
 const li=t=>t.s.concat(t.p).map(x=>`<li>${x}</li>`).join('');
-function draw(){const m=$('map'),w=m.clientWidth,h=m.clientHeight,b=V[v],k=Math.min(w/((b[2]-b[0])*K),h/(b[3]-b[1])),ox=(w-(b[2]-b[0])*K*k)/2,oy=(h-(b[3]-b[1])*k)/2;
-const P=(la,lo)=>[ox+(lo-b[0])*K*k,oy+(b[3]-la)*k];
-let o=NJ.map(c=>`<path d="${c.map(r=>'M'+r.map(([x,y])=>P(y,x).map(n=>n.toFixed(1)).join()).join('L')+'Z').join('')}" fill="var(--land)" stroke="var(--line)" stroke-width="1" fill-rule="evenodd"/>`).join('');
-const z=v==='All of NJ'?.72:1.15,B=[],T=D.map(t=>{const [x,y]=P(t.la,t.lo),r=(6+4.6*Math.sqrt(t.s.length))*z;return{t,x,y,r}}).filter(q=>q.x>-5&&q.x<w+5&&q.y>-5&&q.y<h+5);
+const fitK=b=>Math.min($('map').clientWidth/((b[2]-b[0])*K),$('map').clientHeight/(b[3]-b[1])),A=V['All of NJ'];
+let c=null;// c = map center and scale: lo, la, k
+const fit=()=>{const b=V[v];c={lo:(b[0]+b[2])/2,la:(b[1]+b[3])/2,k:fitK(b)}};
+const lim=()=>{const k0=fitK(A);c.k=Math.min(k0*40,Math.max(k0,c.k));if(c.k<=k0*1.001){c.lo=(A[0]+A[2])/2;c.la=(A[1]+A[3])/2}c.lo=Math.min(A[2],Math.max(A[0],c.lo));c.la=Math.min(A[3],Math.max(A[1],c.la))};
+const zoomAt=(f,x,y)=>{const m=$('map'),w=m.clientWidth,h=m.clientHeight,lo=c.lo+(x-w/2)/(K*c.k),la=c.la-(y-h/2)/c.k,o=c.k;c.k*=f;const k0=fitK(A);c.k=Math.min(k0*40,Math.max(k0,c.k));if(c.k===o)return false;c.lo=lo-(x-w/2)/(K*c.k);c.la=la+(y-h/2)/c.k;v='';lim();draw();return true};
+function draw(){const m=$('map'),w=m.clientWidth,h=m.clientHeight;if(!w||!h)return;if(v||!c)fit();const k=c.k,k0=fitK(A);
+m.style.touchAction=k>k0*1.02?'none':'pan-y';$('zout').disabled=k<=k0*1.001;$('zin').disabled=k>=k0*39.9;
+const P=(la,lo)=>[w/2+(lo-c.lo)*K*k,h/2+(c.la-la)*k];
+let o=NJ.map(q=>`<path d="${q.map(r=>'M'+r.map(([x,y])=>P(y,x).map(n=>n.toFixed(1)).join()).join('L')+'Z').join('')}" fill="var(--land)" stroke="var(--line)" stroke-width="1" fill-rule="evenodd"/>`).join('');
+const z=Math.min(1.25,.72*Math.pow(k/k0,.3)),B=[],T=D.map(t=>{const [x,y]=P(t.la,t.lo),r=(6+4.6*Math.sqrt(t.s.length))*z;return{t,x,y,r}}).filter(q=>q.x>-5&&q.x<w+5&&q.y>-5&&q.y<h+5);
 T.forEach(q=>B.push([q.x-q.r,q.y-q.r,q.x+q.r,q.y+q.r]));
 const [hx,hy]=P(...H);B.push([hx-8,hy-8,hx+8,hy+8]);
 const hit=a=>a[0]<2||a[2]>w-2||a[1]<2||a[3]>h-2||B.some(c=>a[0]<c[2]&&a[2]>c[0]&&a[1]<c[3]&&a[3]>c[1]);
@@ -42,7 +48,14 @@ o+=`<path d="M${hx} ${hy-9}l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z" fill="var(--in
 m.innerHTML=`<style>text{font:600 14px Overpass,Arial,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;pointer-events:none}</style>`+o+L+T.map(q=>q.l).join('');
 $('pick').innerHTML=`<h2>${sel.n}</h2><span class="mi">about ${sel.d} miles from Plainsboro</span><ul>${li(sel)}</ul>`;
 $('views').innerHTML=Object.keys(V).map((n,i)=>`<button id="v${i}" aria-pressed="${n===v}">${n}</button>`).join('')}
-const pick=e=>{const g=e.target.closest('g.t');if(!g)return;sel=D.find(t=>t.n===g.dataset.n);draw();$('map').querySelector(`[data-n="${sel.n}"]`)?.focus({preventScroll:true})};
+let drag=0;const pts=new Map(),M=$('map'),at=e=>{const r=M.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+M.addEventListener('wheel',e=>{const f=Math.exp(-e.deltaY*(e.deltaMode?.05:e.ctrlKey?.01:.0022));if(zoomAt(f,...at(e)))e.preventDefault()},{passive:false});
+M.addEventListener('pointerdown',e=>{if(e.button)return;pts.set(e.pointerId,at(e));if(pts.size===1)drag=0});
+M.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const q=at(e);if(pts.size===2){const o=[...pts].find(x=>x[0]!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(q[0]-o[0],q[1]-o[1]);drag=9;pts.set(e.pointerId,q);if(d0>8)zoomAt(d1/d0,(q[0]+o[0])/2,(q[1]+o[1])/2);return}
+drag+=Math.hypot(q[0]-p[0],q[1]-p[1]);pts.set(e.pointerId,q);if(drag<5||c.k<=fitK(A)*1.001)return;M.setPointerCapture(e.pointerId);M.style.cursor='grabbing';v='';c.lo-=(q[0]-p[0])/(K*c.k);c.la+=(q[1]-p[1])/c.k;lim();draw()});
+const up=e=>{pts.delete(e.pointerId);M.style.cursor=''};M.addEventListener('pointerup',up);M.addEventListener('pointercancel',up);M.addEventListener('lostpointercapture',up);addEventListener('pointerup',up);
+$('zin').onclick=()=>zoomAt(1.6,M.clientWidth/2,M.clientHeight/2);$('zout').onclick=()=>zoomAt(1/1.6,M.clientWidth/2,M.clientHeight/2);
+const pick=e=>{if(e.type==='click'&&drag>5)return;const g=e.target.closest('g.t');if(!g)return;sel=D.find(t=>t.n===g.dataset.n);draw();$('map').querySelector(`[data-n="${sel.n}"]`)?.focus({preventScroll:true})};
 $('map').addEventListener('click',pick);$('map').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 $('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b){v=b.textContent;const i=b.id;draw();$(i).focus()}});
 const list=()=>{const q=$('q').value.trim().toLowerCase();$('list').innerHTML=D.map(t=>{const all=!q||t.n.toLowerCase().includes(q),f=x=>all||x.toLowerCase().includes(q),r={s:t.s.filter(f),p:t.p.filter(f)};return r.s.length+r.p.length?`<section><h3>${t.n}</h3><span class="mi">${t.d} miles</span><ul>${li(r)}</ul></section>`:''}).join('')||'<p>No match. Try a company or a town.</p>'};
