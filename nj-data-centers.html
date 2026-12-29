@@ -2,7 +2,7 @@
 <meta name="claude:search" content="Interactive map of New Jersey data centers grouped by town. Tap a town to see the sites there, zoom to north, central or south Jersey, search by company or town, and see distance from Plainsboro. Styled like a survey map, with a full site list.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#1b3038);--ink:light-dark(#13242e,#eef5f3);--line:light-dark(#a8551b,#c98a55);--hot:light-dark(#d6127e,#ff62b0);--on:light-dark(#fff,#240014);--soft:light-dark(#46606c,#a9bfc6)}
+:root{color-scheme:light;--bg:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#1b3038);--ink:light-dark(#13242e,#eef5f3);--line:light-dark(#a8551b,#c98a55);--hot:light-dark(#d6127e,#ff62b0);--on:light-dark(#fff,#240014);--soft:light-dark(#46606c,#a9bfc6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,Arial,sans-serif;overflow-x:clip}
@@ -45,7 +45,7 @@ let L=lab(hx,hy,8,'Plainsboro',80);
 [...T].sort((a,b)=>(b.t===sel)-(a.t===sel)||b.r-a.r).forEach(q=>q.l=lab(q.x,q.y,q.r,q.t.n,q.t.n.length*7.4+4));
 o+=[...T].sort((a,b)=>b.r-a.r).map(({t,x,y,r})=>{const f=t.s.length,on=t===sel;return`<g class="t" tabindex="0" role="button" data-n="${t.n}" aria-label="${t.n}, ${f} sites${t.p.length?', '+t.p.length+' planned':''}"><circle cx="${x}" cy="${y}" r="${Math.max(r,14)}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${f?'var(--hot)':'var(--land)'}" stroke="${on?'var(--ink)':f?'var(--land)':'var(--hot)'}" stroke-width="${on?4:2}"/>${f>1&&r>8?`<text x="${x}" y="${y+5}" text-anchor="middle" style="fill:var(--on);font-weight:800;stroke:none">${f}</text>`:''}</g>`}).join('');
 o+=`<path d="M${hx} ${hy-9}l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z" fill="var(--ink)"/>`;
-m.innerHTML=`<style>text{font:600 14px Overpass,Arial,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;pointer-events:none}</style>`+o+L+T.map(q=>q.l).join('');
+m.innerHTML=`<style>text{font:600 14px Overpass,Arial,sans-serif;fill:#000;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none}</style>`+o+L+T.map(q=>q.l).join('');
 $('pick').innerHTML=`<h2>${sel.n}</h2><span class="mi">about ${sel.d} miles from Plainsboro</span><ul>${li(sel)}</ul>`;
 $('views').innerHTML=Object.keys(V).map((n,i)=>`<button id="v${i}" aria-pressed="${n===v}">${n}</button>`).join('')}
 let drag=0;const pts=new Map(),M=$('map'),at=e=>{const r=M.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
