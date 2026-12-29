@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Samuel Y. Kim</title>
-<meta name="claude:search" content="Engineering portfolio website of Samuel Y. Kim, a DevOps and infrastructure engineer. It opens with an interactive drawing of a data center linked to two clouds, where the visitor triggers failures and sees measured recovery results. Below are three projects with results and diagrams, work history, skills and contact links. Stone, black and brick red.">
+<meta name="claude:search" content="Engineering portfolio website of Samuel Y. Kim, a DevOps and infrastructure engineer. It opens with an interactive drawing of a data center linked to two clouds, where the visitor triggers failures and sees measured recovery results. Below are four projects, MLOps platform first, with results and diagrams, work history, skills and contact links. Stone, black and brick red.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <style>
@@ -40,7 +40,7 @@ nav{display:flex;flex-wrap:wrap;gap:4px 20px;font-weight:500}nav a{padding:10px 
 </style>
 <header class="hero">
 <section class="who">
-<nav aria-label="Sections"><a href="#callops">CallOps Lab</a><a href="#branchlink">BranchLink</a><a href="#ads">Ads ranking</a><a href="#experience">Experience</a><a href="#contact">Contact</a></nav>
+<nav aria-label="Sections"><a href="#mlops">MLOps Platform</a><a href="#callops">CallOps Lab</a><a href="#branchlink">BranchLink</a><a href="#ads">AdRank</a><a href="#experience">Experience</a><a href="#contact">Contact</a></nav>
 <div><h1>Samuel Y. Kim</h1>
 <p>DevOps and infrastructure engineer: data centers, AWS and Azure, and the networks between them.</p>
 <p>I build infrastructure from code and test it by breaking it. Pick a failure to see the measured result.</p>
@@ -76,8 +76,32 @@ nav{display:flex;flex-wrap:wrap;gap:4px 20px;font-weight:500}nav a{padding:10px 
 .note{color:var(--soft);font-size:15px;margin-top:16px;max-width:68ch}
 figure{margin-top:40px}figure img{max-width:none;min-width:760px;width:100%;border:1px solid var(--line)}figcaption{color:var(--soft);font-size:15px;margin-top:8px}
 .more{margin-top:28px}
+.run{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;counter-reset:n}.run li{counter-increment:n;background:var(--panel);border-top:4px solid var(--ink);padding:14px 14px 18px}.run li::before{content:counter(n);font-weight:800;color:var(--soft)}.run b{display:block;line-height:1.25}.run span{display:block;margin-top:5px;color:var(--soft);font-size:15px;line-height:1.4}.run .gate{border-color:var(--brick)}
+.chk{width:100%;border-collapse:collapse;margin-top:14px}.chk th,.chk td{text-align:left;padding:11px 12px 11px 0;border-top:1px solid var(--line);vertical-align:top}.chk thead th{border-top:0;color:var(--soft);font-size:15px;font-weight:500}.chk tbody th{font-weight:700}.chk .bad{color:var(--hot);font-weight:700}
+@media(max-width:1000px){.run{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.run{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<section class="band" id="mlops"><div class="in">
+<p class="tag">MLOps Platform Engineering, 2026</p>
+<h2>An ML platform that stops a bad model before users see it</h2>
+<p class="lead">Trains, releases and monitors machine learning models on a 3-node Kubernetes cluster. My ad ranking system, <a href="#ads">AdRank</a>, runs on it.</p>
+<dl class="big"><div><dt>10%</dt><dd>of test traffic was all a broken model got before it was rolled back</dd></div><div><dt>275 s</dt><dd>for a full retraining run, from drift check to a promoted model</dd></div><div><dt>122 ms</dt><dd>p99 latency at 100 requests per second on one CPU</dd></div><div><dt>2.1 ms</dt><dd>p99 feature lookup for 50 ad candidates</dd></div></dl>
+<div class="two"><ul class="pts">
+<li><b>Platform</b>Feast feature store on PostgreSQL and Redis, MLflow tracking, Volcano for training jobs that start together, and KServe scaling from 1 to 3 replicas.</li>
+<li><b>Retraining</b>Airflow checks for drift every day, decides whether to retrain, and promotes a model only if it passes every check.</li>
+<li><b>Monitoring</b>Prometheus and Grafana, with alerts on what the model predicts as well as whether it is running.</li>
+<li><b>Recovery</b>A load test once took down the cluster's control plane. I recovered it, then gave every serving pod CPU and memory limits.</li></ul>
+<div><h3>The broken model looked healthy until its scores were checked</h3>
+<table class="chk"><thead><tr><th scope="col">Check at 10% traffic</th><th scope="col">Limit</th><th scope="col">Broken model</th></tr></thead><tbody>
+<tr><th scope="row">Errors</th><td>Stable + 0.5 points</td><td>Passed</td></tr>
+<tr><th scope="row">p99 latency</th><td>1.5x stable</td><td>Passed, same as stable</td></tr>
+<tr><th scope="row">Average score</th><td>0.95 to 1.05</td><td class="bad">Failed at 1.06</td></tr>
+<tr><th scope="row">Score drift (PSI)</th><td>0.1</td><td class="bad">Failed at 8.55</td></tr></tbody></table>
+<p class="note">Local and CI clusters with replayed requests, no live users. Daily runs reuse the same public dataset.</p></div></div>
+<ol class="run" aria-label="Retraining pipeline"><li><b>Drift report</b><span>Compare time windows</span></li><li><b>Decide</b><span>Retrain or skip</span></li><li><b>Train</b><span>Click and purchase models</span></li><li class="gate"><b>Skew check</b><span>Training and serving scores must match</span></li><li class="gate"><b>Canary</b><span>10%, 25%, then 50% of traffic</span></li><li><b>Promote</b><span>Or roll back on any failure</span></li></ol>
+<p class="more"><a class="btn" href="https://github.com/samuel-y-kim/CTR-CVR-Ranking#rollout-and-monitoring">See the release and monitoring code</a></p>
+</div></section>
+
 <section class="band dr" id="callops"><div class="in">
 <p class="tag">CallOps Lab, 2026</p>
 <h2>A hybrid data center I can tear down and rebuild from code</h2>
@@ -108,14 +132,14 @@ figure{margin-top:40px}figure img{max-width:none;min-width:760px;width:100%;bord
 </div></section>
 
 <section class="band dr" id="ads"><div class="in">
-<p class="tag">Ads ranking system, 2026</p>
-<h2>Same ad budget, 40% more value than bidding on clicks</h2>
-<p class="lead">Predicts clicks and purchases, sets bids and serves the models, using 2 million impressions from a public Criteo dataset.</p>
+<p class="tag">AdRank: Ad Ranking &amp; Bidding System, 2026</p>
+<h2>Same ad budget, 43% more value than random bidding</h2>
+<p class="lead">Predicts clicks and purchases, decides how much to bid and paces the budget, using 2 million impressions from a public Criteo dataset. It runs on my <a href="#mlops">MLOps platform</a>.</p>
 <div class="two"><div><h3>Conversion value bought at the same budget</h3><div id="bid"></div><p class="note">Offline replay of a second-price auction, in the dataset's own value units. No live ads were run.</p></div>
 <ul class="pts"><li><b>Models</b>Compared XGBoost, DeepFM, DCN-v2 and ESMM. XGBoost was best at predicting purchases (AUC 0.850) and trained 3 to 7 times faster.</li>
-<li><b>Serving</b>FastAPI and KServe at 100 requests per second, with 99% answered within 122 ms.</li>
-<li><b>Safe releases</b>A gradual rollout caught and reversed a broken model whose errors and speed looked normal.</li>
-<li><b>Operations</b>Kubernetes, MLflow, Feast, Airflow retraining, and drift alerts in Prometheus.</li></ul></div>
+<li><b>Bidding</b>Bids on the expected value of each impression and adjusts through the day so the budget lasts.</li>
+<li><b>Experiment</b>48% higher return on ad spend than click-only bidding in a simulated user-level A/B test.</li>
+<li><b>Late purchases</b>Only half of purchases were visible at training time, so predictions are corrected for the ones still to come.</li></ul></div>
 <p class="more"><a class="btn" href="https://github.com/samuel-y-kim/CTR-CVR-Ranking">See the models and results</a></p>
 </div></section>
 
@@ -136,6 +160,7 @@ figure{margin-top:40px}figure img{max-width:none;min-width:760px;width:100%;bord
 <div class="skills">
 <div><h3>Cloud and automation</h3><p>AWS, Azure, Terraform, Ansible, GitHub Actions, Docker, Kubernetes</p></div>
 <div><h3>Data center and network</h3><p>Proxmox, VMware ESXi, Hyper-V, Active Directory, Cisco Nexus, BGP, OSPF, EVPN-VXLAN, MPLS, IPsec</p></div>
+<div><h3>MLOps</h3><p>KServe, Feast, MLflow, Airflow, Volcano, XGBoost, PyTorch</p></div>
 <div><h3>Code and monitoring</h3><p>Python, SQL, Bash, Linux, Prometheus, Grafana, PostgreSQL, Redis</p></div>
 <div><h3>Education</h3><p>B.A. in Information Technology and Informatics, Rutgers University, New Brunswick</p></div>
 <div><h3>Certificates</h3><p>Build a CI/CD Pipeline (Pearson)<br>ETL and Data Pipelines with Shell, Airflow and Kafka (IBM)<br>Retrieval Augmented Generation (DeepLearning.AI)</p></div>
